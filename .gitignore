@@ -1,0 +1,16 @@
+# 运行时数据（首次启动自动重建）
+data/app.db
+data/app.db-shm
+data/app.db-wal
+data/llm_config.json
+
+# Python
+__pycache__/
+*.py[cod]
+.DS_Store
+.venv/
+venv/
+
+# 浏览器/工具临时目录
+.chrome-profile/
+*.log
