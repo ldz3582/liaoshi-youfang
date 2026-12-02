@@ -3,6 +3,7 @@ data/app.db
 data/app.db-shm
 data/app.db-wal
 data/llm_config.json
+data/fitness_today.json
 
 # Python
 __pycache__/
