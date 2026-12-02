@@ -487,6 +487,7 @@ async function routeFitness() {
   }
   const rep = await tryApi('/api/fitness/report');
   if (rep) { S.report = rep.report; S.checkins = rep.checkins || []; }
+  S.fitToday = await tryApi('/api/fitness/today');
   renderFitness();
 }
 
@@ -520,9 +521,31 @@ function renderFitness() {
   const safety = (f.safety || []).map((g) => `<li>${esc(g)}</li>`).join('');
   const coach = S.coach.map((c) => `<div class="ai-card" style="margin:10px 0 0"><div class="ai-h"><span class="ai-ic">AI</span><b>教练回答</b><span class="tag ${c.source === 'llm' ? 'purple' : 'blue'}">${c.source === 'llm' ? '大模型' : '规则'}</span></div><div class="ai-body">${esc(c.text)}</div></div>`).join('');
 
+  const ft = S.fitToday || {};
+  const fs = ft.session;
+  const fitToday = fs ? `<div class="card" style="margin-bottom:16px">
+      <div class="card-h"><h3>今日训练 · 按今天的饮食调整</h3>
+        <span class="sub">${esc(fs.label || '')} ${esc(fs.title || '')}</span></div>
+      <div class="card-b">
+        <div class="tiny muted">今日摄入 ${num(ft.intake)} / 目标 ${num(ft.target)} kcal ·
+          差值 ${ft.delta > 0 ? '+' : ''}${num(ft.delta)} kcal · 当前：${ft.mode === 'auto' ? '按饮食自动' : (ft.mode === 'up' ? '加量' : '减量')}</div>
+        <div class="mt-8" style="font-size:13px">${esc(ft.reason || '')}</div>
+        <div class="row gap-6 mt-12">
+          <button class="btn btn-sm ${ft.mode === 'auto' ? 'btn-primary' : ''}" data-act="fit-today" data-mode="auto">按饮食自动</button>
+          <button class="btn btn-sm ${ft.mode === 'up' ? 'btn-primary' : ''}" data-act="fit-today" data-mode="up">加量</button>
+          <button class="btn btn-sm ${ft.mode === 'down' ? 'btn-primary' : ''}" data-act="fit-today" data-mode="down">减量</button>
+        </div>
+        <div class="divider"></div>
+        <div class="tiny muted">${esc(fs.type || '')} · ${fs.minutes} 分钟 · ${esc(fs.intensity || '')} · 约 ${fs.kcal} kcal</div>
+        ${(fs.blocks || []).map((b) => `<div class="ex"><span class="nm">${esc(b.name)}</span><span class="qty">${b.sets}×${esc(b.amount)}</span></div>`).join('')}
+        ${fs.note ? `<div class="tiny muted mt-8">${esc(fs.note)}</div>` : ''}
+      </div></div>` : '';
+
   const content = `
+    ${fitToday}
     <div class="report">
-      <div class="rep-card"><div class="k">完成率</div><div class="v">${num(rep.pct)}<small>%</small></div></div>
+      <div class="rep-card"><div class="k">完成率</div><div class="v">${num(rep.pct)}<small>%</small></div>
+        <div class="rep-bar"><i style="width:${Math.max(0, Math.min(100, Number(rep.pct) || 0))}%"></i></div></div>
       <div class="rep-card"><div class="k">已完成 / 总训练</div><div class="v">${num(rep.done)}<small> / ${num(rep.total)}</small></div></div>
       <div class="rep-card"><div class="k">累计训练</div><div class="v">${num(rep.minutes)}<small> 分钟</small></div></div>
       <div class="rep-card"><div class="k">连续打卡</div><div class="v">${num(rep.streak)}<small> 天</small></div></div>
@@ -816,6 +839,12 @@ document.addEventListener('click', async (e) => {
     }
 
     /* 健身 */
+    if (act === 'fit-today') {
+      const d = await api('/api/fitness/today', { mode: t.dataset.mode });
+      S.fitToday = d;
+      toast('今日训练已更新（' + (t.dataset.mode === 'auto' ? '按饮食自动' : (t.dataset.mode === 'up' ? '加量' : '减量')) + '）', 'ok');
+      return renderFitness();
+    }
     if (act === 'week') { S.week = Number(t.dataset.week); return renderFitness(); }
     if (act === 'day-detail') {
       const f = S.plan.fitness; const w = f.weeks.find((x) => x.week === Number(t.dataset.week));
