@@ -358,6 +358,7 @@ class Handler(BaseHTTPRequestHandler):
                 "goal": parsed["goal"], "budget": parsed["budget"], "canteen": parsed["canteen"],
                 "_cheat_meal": (parsed.get("meal") or "") if parsed.get("cheat") else "",
                 "_craving": list(parsed.get("craving") or []),
+                "_spicy_want": bool(parsed.get("spicy_want")),
                 "_spicy": parsed["max_spicy"],
                 "avoid": list(dict.fromkeys((base.get("avoid") or []) + parsed.get("avoid", []))),
                 "_weight": float((p["answers"] or {}).get("weight") or 65),
